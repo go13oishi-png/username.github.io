@@ -1,0 +1,676 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>生成AI理解度テスト</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=M+PLUS+1p:wght@400;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            font-family: 'M PLUS 1p', sans-serif;
+            background: linear-gradient(to bottom, #89cff0, #4682b4);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: white;
+            padding: 20px;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 800px;
+            background: rgba(255, 255, 255, 0.15);
+            border-radius: 20px;
+            padding: 3rem;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            display: flex;
+            flex-direction: column;
+            gap: 2rem;
+            animation: fadeIn 1s ease-in-out;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .header {
+            text-align: center;
+            text-shadow: 2px 2px 5px rgba(0, 0, 0, 0.3);
+            margin-bottom: 2rem;
+        }
+
+        .question-card, .result-card {
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 15px;
+            padding: 2.5rem;
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            box-shadow: inset 0 0 10px rgba(255, 255, 255, 0.2);
+            transition: transform 0.3s ease;
+        }
+        
+        .question-card:hover {
+            transform: translateY(-5px);
+        }
+
+        .question-text {
+            font-size: 1.25rem;
+            line-height: 1.6;
+            margin-bottom: 2rem;
+            font-weight: 700;
+        }
+
+        .options-list {
+            display: grid;
+            gap: 1rem;
+        }
+
+        .option-button {
+            width: 100%;
+            padding: 1rem 1.5rem;
+            background: rgba(255, 255, 255, 0.4);
+            border-radius: 10px;
+            text-align: left;
+            transition: all 0.2s ease;
+            cursor: pointer;
+            border: none;
+            color: white;
+            font-size: 1rem;
+            font-weight: 700;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+
+        .option-button:hover {
+            background: rgba(255, 255, 255, 0.6);
+            transform: scale(1.02);
+        }
+
+        .option-button.correct {
+            background: #4ade80; /* Tailwind green-400 */
+            color: #166534; /* Tailwind green-800 */
+            animation: correctAnim 0.5s ease-in-out forwards;
+        }
+
+        .option-button.incorrect {
+            background: #f87171; /* Tailwind red-400 */
+            color: #7f1d1d; /* Tailwind red-800 */
+            animation: incorrectAnim 0.5s ease-in-out forwards;
+        }
+        
+        .option-button.incorrect:after {
+            content: "✖";
+            margin-left: 10px;
+        }
+
+        .option-button.correct:after {
+            content: "✓";
+            margin-left: 10px;
+        }
+
+        @keyframes correctAnim {
+            from { transform: scale(1); }
+            50% { transform: scale(1.05); }
+            to { transform: scale(1.02); }
+        }
+
+        @keyframes incorrectAnim {
+            from { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            50% { transform: translateX(5px); }
+            75% { transform: translateX(-5px); }
+            to { transform: translateX(0); }
+        }
+
+        .feedback-box {
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 15px;
+            padding: 1.5rem;
+            margin-top: 1.5rem;
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            text-align: center;
+            opacity: 0;
+            transition: opacity 0.5s ease-in-out;
+        }
+
+        .feedback-box.show {
+            opacity: 1;
+        }
+
+        .feedback-text {
+            font-size: 1.1rem;
+            font-weight: 700;
+        }
+
+        .explanation {
+            margin-top: 1rem;
+            font-size: 0.95rem;
+            line-height: 1.5;
+            text-align: left;
+        }
+
+        .next-button {
+            margin-top: 2rem;
+            padding: 0.75rem 2.5rem;
+            background: #3b82f6; /* Tailwind blue-500 */
+            border-radius: 50px;
+            color: white;
+            font-size: 1.1rem;
+            font-weight: 700;
+            cursor: pointer;
+            border: none;
+            transition: background 0.2s ease, transform 0.2s ease;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+        }
+
+        .next-button:hover {
+            background: #2563eb; /* Tailwind blue-600 */
+            transform: translateY(-2px);
+        }
+
+        .result-card h2 {
+            font-size: 2rem;
+            font-weight: 700;
+            text-align: center;
+            margin-bottom: 1rem;
+        }
+
+        .result-card p {
+            font-size: 1.25rem;
+            text-align: center;
+            margin-bottom: 2rem;
+        }
+        
+        .start-button {
+            margin-top: 2rem;
+            padding: 1rem 3rem;
+            background: #10b981; /* Tailwind emerald-500 */
+            border-radius: 50px;
+            color: white;
+            font-size: 1.25rem;
+            font-weight: 700;
+            cursor: pointer;
+            border: none;
+            transition: background 0.2s ease, transform 0.2s ease;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+        }
+        
+        .start-button:hover {
+            background: #059669; /* Tailwind emerald-600 */
+            transform: translateY(-2px);
+        }
+
+        .loading-message {
+            text-align: center;
+            font-size: 1.2rem;
+            animation: pulse 1.5s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+        
+        .error-message {
+            color: #ef4444; /* Tailwind red-500 */
+            text-align: center;
+            margin-top: 1rem;
+        }
+
+    </style>
+</head>
+<body class="flex flex-col items-center justify-center p-6 bg-gray-900 text-white min-h-screen">
+    <div class="container rounded-3xl p-8 md:p-12 shadow-2xl">
+        <div id="game-start-screen" class="flex flex-col items-center gap-6 text-center">
+            <h1 class="text-4xl md:text-5xl font-bold mb-4">生成AI理解度テスト</h1>
+            <p class="text-lg md:text-xl leading-relaxed">
+                遊び方を選んで挑戦しましょう！<br>
+            </p>
+            <button id="static-start-button" class="start-button">既定の問題に挑戦！</button>
+            <button id="ai-generate-button" class="start-button mt-4">✨ AIが作った問題に挑戦！</button>
+        </div>
+
+        <div id="loading-screen" class="hidden flex-col items-center gap-4">
+            <p class="loading-message">問題を作成中...</p>
+        </div>
+
+        <div id="question-container" class="hidden">
+            <h2 class="text-xl md:text-2xl font-bold mb-2">第<span id="question-number"></span>問</h2>
+            <div class="question-card">
+                <p id="question-text" class="question-text"></p>
+                <div id="options-container" class="options-list"></div>
+            </div>
+            <div id="feedback-container" class="feedback-box hidden">
+                <p id="feedback-text" class="feedback-text"></p>
+                <p id="explanation-text" class="explanation"></p>
+                <button id="next-button" class="next-button hidden">次の問題へ</button>
+            </div>
+        </div>
+        
+        <div id="result-screen" class="hidden">
+            <div class="result-card">
+                <h2 class="text-3xl font-bold text-center">テスト終了！</h2>
+                <p class="text-center text-xl my-4">あなたのスコア</p>
+                <p id="score-text" class="text-5xl font-bold text-center"></p>
+                <p class="text-center mt-6">お疲れ様でした！</p>
+                <div class="flex justify-center mt-6">
+                    <button id="restart-button" class="next-button">もう一度プレイ</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const allQuestions = [
+            {
+                q: '生成AIの登場がもたらした人とコンピューターの関係性の変化について、最も適切に説明しているものはどれか？',
+                a: 'B. コンピューターが人間に歩み寄ることができるようになった',
+                exp: '生成AIの登場により、今までは人がコンピューターに歩み寄っていたのに対し、生成AIが人に歩み寄ることができるようになったと説明されています。これにより、誰でも自然言語で指示・対話できるようになりました。',
+                options: [
+                    'A. 人間がコンピューターに歩み寄る必要がなくなった',
+                    'B. コンピューターが人間に歩み寄ることができるようになった',
+                    'C. コンピューターと人間の間に全く新しいコミュニケーション手段が生まれた',
+                    'D. コンピューターの操作にはより高度な専門知識が求められるようになった'
+                ]
+            },
+            {
+                q: '文部科学省が定める「初等中等教育段階における生成AIの利活用に関するガイドライン」の最新バージョンに関する説明として正しいものはどれか？',
+                a: 'B. 最新バージョンは2.0であり、具体的な利活用例が示され、内容がカテゴライズされている',
+                exp: '文部科学省のガイドラインは「初等中等教育段階における生成AIの利活用に関するガイドライン ver2.0」であり、暫定的なガイドラインからアップデートされ、より具体的に、かつカテゴライズされて提示されていると述べられています。',
+                options: [
+                    'A. 最新バージョンは1.0であり、原則として教員のみの利用に限定されている',
+                    'B. 最新バージョンは2.0であり、具体的な利活用例が示され、内容がカテゴライズされている',
+                    'C. 最新バージョンは2.0であり、生成AIの教育現場での利用は全面的に禁止されている',
+                    'D. 最新バージョンは3.0であり、児童生徒の利用が推奨されている'
+                ]
+            },
+            {
+                q: '生成AIが「事実関係を確認しているわけではなく、次の言葉の出現確率が高いものを選択している」特性に関連して、ときに事実に反する回答をしてしまう可能性を指す言葉は何か？',
+                a: 'B. ハルシネーション',
+                exp: '生成AIは「事実関係を確認しているわけではなく、次の言葉の出現確率が高いものを選択している」ため、ときに事実に反する回答をしてしまう（ハルシネーション）可能性があるため、事実確認が必要であると説明されています。',
+                options: [
+                    'A. バイアス',
+                    'B. ハルシネーション',
+                    'C. オーバーフィッティング',
+                    'D. ヒューリスティック'
+                ]
+            },
+            {
+                q: 'Microsoft Copilotの利用において、エンタープライズデータ保護が適用されるのはどのタイプのCopilotか？',
+                a: 'C. Entra ID（組織のMicrosoftアカウント）で使用する「Microsoft 365 Copilot Chat」',
+                exp: '「Microsoft 365 Copilot Chat」は、Entra ID（組織のMicrosoftアカウント）で使用可能であり、入力データが保護される（エンタープライズデータ保護）と明記されています。',
+                options: [
+                    'A. 個人のMicrosoftアカウントで使用する「Microsoft Copilot（個人用）」',
+                    'B. サインなしで利用可能な「Microsoft Copilot（個人用）」',
+                    'C. Entra ID（組織のMicrosoftアカウント）で使用する「Microsoft 365 Copilot Chat」',
+                    'D. 13歳未満の児童が保護者の許諾を得て利用するCopilot'
+                ]
+            },
+            {
+                q: 'Microsoft 365 Copilot Chatにおけるエンタープライズデータ保護の主な特徴として、誤っているものはどれか？',
+                a: 'D. ユーザーのプロンプトがMicrosoftのAIモデルの改善に利用される',
+                exp: 'エンタープライズデータ保護では、「データを保護」し、「データを組織外に保存しない」、「データを学習に使わない」と明確に述べられています。具体的には、プロンプトと応答は自分の組織外に保存されず、Microsoftも閲覧しないこと、チャットデータは基になるLLMの学習にしようしないことが示されています。',
+                options: [
+                    'A. ユーザーデータと組織データの両方を保護する',
+                    'B. プロンプトと応答は組織外に保存されず、Microsoftも閲覧しない',
+                    'C. チャットデータは基になるLLMの学習に使用しない',
+                    'D. ユーザーのプロンプトがMicrosoftのAIモデルの改善に利用される'
+                ]
+            },
+            {
+                q: 'Microsoft Copilot Copyright Commitmentが示す、著作権に関するMicrosoftの姿勢として適切なものはどれか？',
+                a: 'C. 意図せずに著作物を侵害してしまった場合に、Microsoftが訴訟費用のサポートを提供することがある',
+                exp: 'Microsoftは、ユーザーがCopilotを使用する際に著作権を意図的に侵害するような使い方をせず、たまたま著作権を侵害するような結果が出てしまった場合に、例えば訴訟になった際の訴訟費用のサポートを提供すると説明しています。また、製品に著作権ガードレールを組み込んでいるとも述べています。',
+                options: [
+                    'A. 生成AIで生成されたコンテンツの著作権は全てユーザーに帰属することを保証する',
+                    'B. 著作物を意図的に侵害するような使い方をした場合でも、Microsoftが法的なサポートを提供する',
+                    'C. 意図せずに著作物を侵害してしまった場合に、Microsoftが訴訟費用のサポートを提供することがある',
+                    'D. 著作権ガードレールを組み込まず、ユーザーの自由なコンテンツ生成を優先する'
+                ]
+            },
+            {
+                q: '効果的なプロンプトを作成するための要素として、含まれていないものはどれか？',
+                a: 'C. 感情（AIへの個人的な感情表現）',
+                exp: '効果的なプロンプトの要素としては、人物像（担ってもらう役割）、目的（生成AIにやって欲しいこと）、対象者（誰に向けた回答か）、文脈（ツールが把握しておくべき状況）、制約（アウトプットの方向性と制約）が挙げられています。AIへの個人的な感情表現は含まれていません。',
+                options: [
+                    'A. 人物像（担ってもらう役割）',
+                    'B. 目的（生成AIにやって欲しいこと）',
+                    'C. 感情（AIへの個人的な感情表現）',
+                    'D. 制約（アウトプットの方向性と制約）'
+                ]
+            },
+            {
+                q: '生成AIエージェントの利用が従来の生成AIの利用と比較して優れている点として、最も適切なものはどれか？',
+                a: 'B. 特定業務に特化しているため、精度が高く、利用ハードルが低い',
+                exp: '生成AIエージェントは、「特定業務に特化」しているため精度が高く、UIや動作がシンプルで利用ハードルが低いと説明されています。これにより「使える生成AI」の知見が学校に貯まり広がっていくとしています。',
+                options: [
+                    'A. あらゆる業務をカバーするため、より広範な情報量や文脈に対応できる',
+                    'B. 特定業務に特化しているため、精度が高く、利用ハードルが低い',
+                    'C. ハルシネーションが発生する可能性が大幅に減少する',
+                    'D. セキュリティ・権限管理が一元化され、リスクが減少する'
+                ]
+            },
+            {
+                q: '児童生徒が生成AIを利用する際の、学校・教員の役割に関する本質的な価値として、最も強調されているのはどれか？',
+                a: 'B. AIを「間違うかもしれない友達」のような「対話相手」と位置づけ、深い探究を促進すること',
+                exp: '教育活動における生成AIの本質的な価値として、AIを「対話相手」として位置づけ、「間違うかもしれない友達」として、教員の指導観・教育観の問い直しを促進し、深い探究を促進することが挙げられています。',
+                options: [
+                    'A. AIを効率化ツールとして位置づけ、業務の代替役とすること',
+                    'B. AIを「間違うかもしれない友達」のような「対話相手」と位置づけ、深い探究を促進すること',
+                    'C. AIによる知識伝達を促進し、学習の効率化を最大化すること',
+                    'D. AIを完全に管理し、児童生徒の利用を厳しく制限すること'
+                ]
+            },
+            {
+                q: 'Microsoft Teamsが「仮想的な学習の場」として提供する機能として、適切でないものはどれか？',
+                a: 'C. 仮想人格として生徒の学習を個別に管理する機能',
+                exp: 'Microsoft Teamsは「チャット、Web授業、課題、ファイル共有など様々なことを1つのツールから行うことができる“仮想的な学習の場”」であり、複数名での共同作業にも適しています。またクラスノートブックとも連携しますが、生成AIそのものが「仮想人格があるわけではない」と説明されており、Teamsが仮想人格として生徒の学習を管理する機能を持つとは記載されていません。',
+                options: [
+                    'A. チャット、Web授業、課題の作成・配布・回収',
+                    'B. ファイル共有や複数名での共同作業',
+                    'C. 仮想人格として生徒の学習を個別に管理する機能',
+                    'D. クラスノートブックとの連携による協働作業スペース'
+                ]
+            },
+            {
+                q: 'OneNoteの「クラスノートブック」の構成に関する説明として、誤っているものはどれか？',
+                a: 'D. 各生徒のスペースは、生徒全員が互いのノートを閲覧・編集できる共同スペースである',
+                exp: 'クラスノートブックの「各生徒のスペース」では、生徒には自分のスペースのみが表示され、他の生徒のスペースを見ることはできません。先生は全ての生徒のスペースを閲覧・編集できます。',
+                options: [
+                    'A. 共同作業スペースでは、先生も生徒も全員が閲覧と編集をすることができる',
+                    'B. コンテンツライブラリーでは、先生だけが編集と閲覧ができ、生徒は閲覧のみ可能である',
+                    'C. 教師のみのスペースでは、チームに参加している先生全員がアクセスし、閲覧と編集ができる',
+                    'D. 各生徒のスペースは、生徒全員が互いのノートを閲覧・編集できる共同スペースである'
+                ]
+            },
+            {
+                q: 'OneNoteの機能に関する説明として、適切でないものはどれか？',
+                a: 'D. 検索機能はテキスト入力された文字のみを対象とし、画像内の文字は検索できない',
+                exp: 'OneNoteの検索機能は、テキスト入力した文字だけでなく、画像の中からも該当ワードを検索可能であると説明されています。',
+                options: [
+                    'A. キーボード入力に加え、手書きでの情報入力も可能である',
+                    'B. PDFのページを貼り付け、その上に手書きで書き込むことができる',
+                    'C. ディクテーション機能で、音声をそのままテキストに変換することができる',
+                    'D. 検索機能はテキスト入力された文字のみを対象とし、画像内の文字は検索できない'
+                ]
+            },
+            {
+                q: '「Power Platform」の主な構成要素として、アプリ開発、プロセス自動化、分析、チャットボット、外部Webサイト作成の機能を持つツール群が挙げられています。このうち、生徒が健康観察の自動化や入退室管理アプリの開発に利用したツールはどれか？',
+                a: 'B. Power AppsとPower Automate',
+                exp: '山梨県立甲府西高校では、健康観察の自動化に「Power Automate」が利用され、東海樟風高等学校では生徒が地域課題解決のためのアプリ開発に「Power Apps」を利用した事例が紹介されています。Power Platformはこれらのツール群を指します。',
+                options: [
+                    'A. Power BIとPower Virtual Agents',
+                    'B. Power AppsとPower Automate',
+                    'C. Power PagesとDataverse',
+                    'D. AI BuilderとData connectors'
+                ]
+            },
+            {
+                q: 'Microsoft Power Appsの特徴として、最も適切なものはどれか？',
+                a: 'B. PowerPointスライドに自由に描くような直感的な操作でアプリ開発ができる',
+                exp: 'Power Appsは、PowerPointスライドに自由に描くようなアプリ開発（キャンバスアプリ）が可能であり、PowerPointと同じような操作でアプリに必要なパーツを並べる形で直感的に開発できると説明されています。',
+                options: [
+                    'A. 高度なプログラミング言語を用いた専門的なアプリ開発ツール',
+                    'B. PowerPointスライドに自由に描くような直感的な操作でアプリ開発ができる',
+                    'C. デスクトップアプリケーションのみを対象とした開発ツール',
+                    'D. アプリ開発中にテストができないため、完成後にデバッグが必要'
+                ]
+            },
+            {
+                q: 'Microsoft Power Automateでワークフローを自動化する際の基本的な2つの設定項目は何か？',
+                a: 'B. 「トリガー」（きっかけ）と「アクション」（やること）',
+                exp: 'Power Automateの自動化では、「“トリガー”と呼ばれるフローを起動するきっかけの設定」と「“アクション”と呼ばれる実際にやる業務フローの設定」の2つが基本であると説明されています。',
+                options: [
+                    'A. 「ユーザー認証」と「データ暗号化」',
+                    'B. 「トリガー」（きっかけ）と「アクション」（やること）',
+                    'C. 「データベース接続」と「UIデザイン」',
+                    'D. 「スケジュール設定」と「レポート生成」'
+                ]
+            },
+            {
+                q: 'Learning Acceleratorsの「Reading Progress / Reading Coach」の主な機能として、適切でないものはどれか？',
+                a: 'D. 教員が生徒の音読をAIの評価なしに手動で採点する機能のみを提供する',
+                exp: 'Reading Progress / Reading Coachは、提出した音読をAIが自動で採点し、先生はコメントをテキストや動画で入れて返却できる機能を提供します。AIが音読を評価し、個別に練習をサポートすることが主な機能です。',
+                options: [
+                    'A. 先生がTeams上で作成した課題の文章を各自で音読し、録画した動画や音声を提出できる',
+                    'B. AIが音読を評価し、個別に練習することで自信につながる',
+                    'C. 音読の中で苦手だった単語をAIが抽出し、発音や意味を自分で確認・復習できる',
+                    'D. 教員が生徒の音読をAIの評価なしに手動で採点する機能のみを提供する'
+                ]
+            },
+            {
+                q: 'Learning Acceleratorsの「Speaker Progress / Speaker Coach」が提供するフィードバックの対象として、含まれないものはどれか？',
+                a: 'D. 発表内容の論理的な誤りや事実関係の正確性',
+                exp: 'Speaker Progress / Speaker Coachは、話す速さ、身振り手振り、繋ぎ言葉、繰り返し、砕けた表現、スライドを読み上げていないか等についてリアルタイムでフィードバックを提供すると説明されています。発表内容の論理的な誤りや事実関係の正確性に関するフィードバックは明記されていません。',
+                options: [
+                    'A. 話す速さや身振り手振り',
+                    'B. 繋ぎ言葉や繰り返しの表現',
+                    'C. スライドを読み上げているかどうか',
+                    'D. 発表内容の論理的な誤りや事実関係の正確性'
+                ]
+            },
+            {
+                q: 'Microsoft Teamsを学校で活用する際の「Class Notebook（クラスノートブック）」について、その主要な用途として最も適切なものはどれか？',
+                a: 'C. 共同編集や協働学習のための「仮想的な学習の場」に割り当てられるスペース',
+                exp: 'クラスノートブックは、Teamsのチームに割り当てられる共同作業スペースであり、共同編集で課題を作成したり、生徒同士の協働学習に非常に適していると説明されています。',
+                options: [
+                    'A. 教員が一方的に情報を発信するデジタル掲示板',
+                    'B. 生徒間のプライベートなチャットのみに利用されるツール',
+                    'C. 共同編集や協働学習のための「仮想的な学習の場」に割り当てられるスペース',
+                    'D. 教員の校務文書を保管するセキュアなクラウドストレージ'
+                ]
+            },
+            {
+                q: '生成AIが教育現場にもたらす「効率化」以外の本質的な価値として、事例インタビューで強調されているのは何か？',
+                a: 'B. AIを教員の専門性向上のためのツールや、深い探究のパートナーとして活用すること',
+                exp: '生成AI活用における「効率化」への問いに対し、教材研究は効率化にならず、むしろ深い探究を促進すること、またAIを「対話相手・探究のパートナー」と捉え、教員の専門性向上につながることが本質的な価値として述べられています。',
+                options: [
+                    'A. 教材研究の時間を短縮し、教員の負担を軽減すること',
+                    'B. AIを教員の専門性向上のためのツールや、深い探究のパートナーとして活用すること',
+                    'C. AIに生徒への知識伝達を完全に任せることで、教師の役割を減らすこと',
+                    'D. 業務の代替役としてAIを使い、教員と生徒の二者関係を維持すること'
+                ]
+            },
+            {
+                q: 'Microsoftが提唱する「Future Ready Skills」に含まれるスキルとして、適切でないものはどれか？',
+                a: 'C. 反復的なルーティン作業能力 (Repetitive Routine Task Ability)',
+                exp: 'Microsoftが提唱するFuture Ready Skillsには、疑問を逃さない思考性 (Critical Thinking)、好奇心 (Curiosity)、計算論的思考 (Computational Thinking)、創造力 (Creativity)、議論しあう力 (Communication)、協働しあう力 (Collaboration)が含まれています。反復的なルーティン作業能力は含まれていません。',
+                options: [
+                    'A. 疑問を逃さない思考性 (Critical Thinking)',
+                    'B. 計算論的思考 (Computational Thinking)',
+                    'C. 反復的なルーティン作業能力 (Repetitive Routine Task Ability)',
+                    'D. 協働しあう力 (Collaboration)'
+                ]
+            },
+        ];
+
+        const staticStartButton = document.getElementById('static-start-button');
+        const aiGenerateButton = document.getElementById('ai-generate-button');
+        const restartButton = document.getElementById('restart-button');
+        const nextButton = document.getElementById('next-button');
+        const startScreen = document.getElementById('game-start-screen');
+        const loadingScreen = document.getElementById('loading-screen');
+        const questionContainer = document.getElementById('question-container');
+        const resultScreen = document.getElementById('result-screen');
+        const questionNumberEl = document.getElementById('question-number');
+        const questionTextEl = document.getElementById('question-text');
+        const optionsContainer = document.getElementById('options-container');
+        const feedbackContainer = document.getElementById('feedback-container');
+        const feedbackTextEl = document.getElementById('feedback-text');
+        const explanationTextEl = document.getElementById('explanation-text');
+        const scoreTextEl = document.getElementById('score-text');
+
+        let currentQuestions = [];
+        let currentQuestionIndex = 0;
+        let score = 0;
+        const totalQuestions = 5;
+
+        // 問題のJSONスキーマを定義
+        const questionsSchema = {
+            type: "ARRAY",
+            items: {
+                type: "OBJECT",
+                properties: {
+                    q: { "type": "STRING", description: "質問文" },
+                    options: { 
+                        "type": "ARRAY",
+                        "items": { "type": "STRING" },
+                        "description": "4つの選択肢"
+                    },
+                    a: { "type": "STRING", description: "正解の選択肢" },
+                    exp: { "type": "STRING", description: "解説文" }
+                },
+                "propertyOrdering": ["q", "options", "a", "exp"]
+            }
+        };
+
+        function shuffle(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+            return array;
+        }
+
+        function startStaticGame() {
+            startScreen.classList.add('hidden');
+            resultScreen.classList.add('hidden');
+            questionContainer.classList.remove('hidden');
+            currentQuestions = shuffle([...allQuestions]).slice(0, totalQuestions);
+            currentQuestionIndex = 0;
+            score = 0;
+            showQuestion();
+        }
+        
+        async function generateQuiz() {
+            startScreen.classList.add('hidden');
+            loadingScreen.classList.remove('hidden');
+
+            try {
+                const prompt = "AI技術全般、特に教育や社会における影響について、5つの多肢選択式クイズ問題を日本語で作成してください。各問題には、質問、4つの選択肢、正解、および詳細な解説を含めてください。";
+                
+                const payload = {
+                    contents: [{ parts: [{ text: prompt }] }],
+                    generationConfig: {
+                        responseMimeType: "application/json",
+                        responseSchema: questionsSchema
+                    }
+                };
+
+                const apiKey = "";
+                const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-05-20:generateContent?key=${apiKey}`;
+
+                const response = await fetch(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+
+                const result = await response.json();
+                const jsonText = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+
+                if (!jsonText) {
+                    throw new Error("API response is empty or malformed.");
+                }
+
+                currentQuestions = JSON.parse(jsonText);
+                
+                if (currentQuestions.length === 0) {
+                    throw new Error("AI did not generate any questions.");
+                }
+                
+                currentQuestionIndex = 0;
+                score = 0;
+                loadingScreen.classList.add('hidden');
+                questionContainer.classList.remove('hidden');
+                showQuestion();
+                
+            } catch (error) {
+                console.error("Failed to generate quiz:", error);
+                loadingScreen.classList.add('hidden');
+                startScreen.classList.remove('hidden');
+                alert("問題の生成に失敗しました。もう一度お試しください。");
+            }
+        }
+
+        function showQuestion() {
+            if (currentQuestionIndex >= totalQuestions) {
+                showResult();
+                return;
+            }
+
+            // Fix: Remove the 'show' class when a new question is displayed.
+            feedbackContainer.classList.add('hidden');
+            feedbackContainer.classList.remove('show');
+            nextButton.classList.add('hidden');
+            optionsContainer.innerHTML = '';
+
+            const currentQ = currentQuestions[currentQuestionIndex];
+            questionNumberEl.textContent = currentQuestionIndex + 1;
+            questionTextEl.textContent = currentQ.q;
+
+            currentQ.options.forEach(option => {
+                const button = document.createElement('button');
+                button.textContent = option;
+                button.classList.add('option-button');
+                button.addEventListener('click', () => checkAnswer(button, option, currentQ.a));
+                optionsContainer.appendChild(button);
+            });
+        }
+
+        function checkAnswer(selectedButton, selectedOption, correctAnswer) {
+            const buttons = optionsContainer.querySelectorAll('.option-button');
+            buttons.forEach(button => {
+                button.disabled = true;
+                if (button.textContent === correctAnswer) {
+                    button.classList.add('correct');
+                }
+            });
+
+            if (selectedOption === correctAnswer) {
+                score++;
+                selectedButton.classList.add('correct');
+                feedbackTextEl.textContent = '正解！素晴らしい！';
+            } else {
+                selectedButton.classList.add('incorrect');
+                feedbackTextEl.textContent = '残念、不正解...';
+            }
+
+            explanationTextEl.textContent = currentQuestions[currentQuestionIndex].exp;
+            
+            // Fix: Add the 'show' class to make the feedback box visible.
+            feedbackContainer.classList.remove('hidden');
+            feedbackContainer.classList.add('show');
+            
+            nextButton.classList.remove('hidden');
+        }
+
+        function showResult() {
+            questionContainer.classList.add('hidden');
+            resultScreen.classList.remove('hidden');
+            scoreTextEl.textContent = `${score} / ${totalQuestions}`;
+        }
+
+        staticStartButton.addEventListener('click', startStaticGame);
+        aiGenerateButton.addEventListener('click', generateQuiz);
+        restartButton.addEventListener('click', () => {
+            resultScreen.classList.add('hidden');
+            startScreen.classList.remove('hidden');
+        });
+        nextButton.addEventListener('click', () => {
+            currentQuestionIndex++;
+            showQuestion();
+        });
+
+    </script>
+</body>
+</html>
